@@ -1004,22 +1004,12 @@ class SlackTaskTracker:
         self, client: WebClient, task: Task, channel: str
     ) -> None:
         try:
-            summary_blocks = list(self._build_task_blocks(task))
-            summary_blocks.append(
-                {
-                    "type": "context",
-                    "elements": [
-                        {
-                            "type": "mrkdwn",
-                            "text": f"Updates here stay in sync with the main card in <#{self.tasks_channel}>.",
-                        }
-                    ],
-                }
-            )
             client.chat_postMessage(
                 channel=channel,
-                text=f"Task #{task.id}",
-                blocks=summary_blocks,
+                text=(
+                    f"Task #{task.id} created in <#{self.tasks_channel}>. "
+                    "Track updates there."
+                ),
             )
         except SlackApiError as exc:
             print(f"Failed to share task message in channel {channel}: {exc}")
