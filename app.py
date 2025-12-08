@@ -855,19 +855,20 @@ class SlackTaskTracker:
             pass
 
     def _task_summary_blocks(self, task: Task) -> list[dict]:
-        status_label = ":white_check_mark: Completed" if task.completed_at else ":hourglass_flowing_sand: Pending"
-        developer_status = (
-            ":white_check_mark: Done" if task.developer_checked else ":hourglass_flowing_sand: Pending"
-        )
-        project_manager_status = (
-            ":white_check_mark: Approved"
-            if task.project_manager_checked
-            else ":hourglass_flowing_sand: Awaiting review"
-        )
+        description_text = None
+        if task.description and task.description.strip():
+            desc = task.description.strip()
+            if desc != task.title.strip():
+                description_text = desc
 
-        timeline_elements = [
-            {"type": "mrkdwn", "text": f":calendar: Created {self._format_timestamp(task.created_at)}"}
-        ]
+        status_line = ":white_check_mark: Completed" if task.completed_at else None
+        summary_lines = [line for line in [status_line, f"*{task.title}*", description_text] if line]
+        summary_text = "\n".join(summary_lines)
+
+        developer_checkbox = "☑️" if task.developer_checked else "☐"
+        pm_checkbox = "☑️" if task.project_manager_checked else "☐"
+
+        timeline_elements = []
         if task.completed_at:
             timeline_elements.append(
                 {
@@ -875,16 +876,6 @@ class SlackTaskTracker:
                     "text": f":checkered_flag: Completed {self._format_timestamp(task.completed_at)}",
                 }
             )
-
-        description_text = None
-        if task.description and task.description.strip():
-            desc = task.description.strip()
-            if desc != task.title.strip():
-                description_text = desc
-
-        summary_text = f"{status_label}\n*{task.title}*"
-        if description_text:
-            summary_text = f"{summary_text}\n{description_text}"
 
         blocks: list[dict] = [
             {
@@ -898,19 +889,20 @@ class SlackTaskTracker:
             {
                 "type": "section",
                 "fields": [
-                    {"type": "mrkdwn", "text": f"*Developer*\n<@{task.developer_id}>"},
-                    {"type": "mrkdwn", "text": f"*Project manager*\n<@{task.project_manager_id}>"},
-                ],
-            },
-            {"type": "context", "elements": timeline_elements},
-            {
-                "type": "section",
-                "fields": [
-                    {"type": "mrkdwn", "text": f"*Developer status*\n{developer_status}"},
-                    {"type": "mrkdwn", "text": f"*PM status*\n{project_manager_status}"},
+                    {
+                        "type": "mrkdwn",
+                        "text": f"*Developer*\n{developer_checkbox} <@{task.developer_id}>",
+                    },
+                    {
+                        "type": "mrkdwn",
+                        "text": f"*Project manager*\n{pm_checkbox} <@{task.project_manager_id}>",
+                    },
                 ],
             },
         ]
+
+        if timeline_elements:
+            blocks.append({"type": "context", "elements": timeline_elements})
 
         return blocks
 
